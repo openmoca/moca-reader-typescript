@@ -96,3 +96,28 @@ test('a symlink that was there at listing time is refused at reading', (t) => {
   symlinkSync(target, join(dir, 'content', 'a.md'));
   assert.throws(() => source.read('content/a.md'));
 });
+
+// A folder on the file's path swapped for a link to a folder outside the package, after listing: opening the file
+// with O_NOFOLLOW does not help, since that refuses a link only at the last step. The Reader must not read the
+// outside folder's file of the same name.
+test('a folder swapped for a symlink after listing is not followed', (t) => {
+  const { root, dir } = setup();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  if (!canSymlink(root)) return t.skip('this account cannot create symbolic links');
+  const outside = join(root, 'outside');
+  mkdirSync(outside);
+  writeFileSync(join(outside, 'a.md'), SECRET);
+
+  const source = directorySource(dir);
+  assert.deepEqual(source.list().map((e) => [e.path, e.kind]), [['content/a.md', 'file']]);
+  rmSync(join(dir, 'content'), { recursive: true });
+  symlinkSync(outside, join(dir, 'content'), 'dir');
+
+  let bytes;
+  try {
+    bytes = source.read('content/a.md');
+  } catch {
+    return; // refusing the read is correct
+  }
+  assert.notEqual(bytes.toString(), SECRET, 'read a file through a folder link');
+});

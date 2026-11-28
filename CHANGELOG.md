@@ -91,7 +91,9 @@ For moca-spec 0.8.0: content in more than one language, and store states.
   source checked a file with `lstat` and then read it by path, so a link swapped in between could be followed. It now
   opens the file once, with `O_NOFOLLOW` where the platform has it, checks the open handle is a regular file, and reads
   from that handle. Windows has no `O_NOFOLLOW`: there the path is compared with the handle after opening (device and file
-  number as BigInt, so a 64-bit file number is exact), and a link is refused. Behaviour for ordinary packages is unchanged. Test: `test/source-race.test.js`.
+  number as BigInt, so a 64-bit file number is exact), and a link is refused. O_NOFOLLOW refuses a link only at the last step, so the open file must also be the one
+  listed, by device and inode: a folder on the path swapped for a link after listing is refused too. Behaviour for
+  ordinary packages is unchanged. Test: `test/source-race.test.js`.
 
 ## [0.7.0] - 2026-11-15
 
